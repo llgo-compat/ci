@@ -1,7 +1,8 @@
 name: GOROOT issue 175 native heap sampling verification
 on:
+  workflow_dispatch:
   push:
-    branches: [verify/goroot-175-heap-20261207]
+    branches: [verify/goroot-175-heap-windows-20261207]
     paths: [.github/workflows/goroot-175-heap.yml]
 
 permissions:
