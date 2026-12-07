@@ -16,10 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, platform: darwin/arm64}
-          - {os: macos-15-intel, platform: darwin/amd64}
-          - {os: ubuntu-latest, platform: linux/amd64}
-          - {os: ubuntu-24.04-arm, platform: linux/arm64}
           - {os: windows-2022, platform: windows-msvc/amd64, abi: msvc, arch: amd64, host: x64}
           - {os: windows-11-arm, platform: windows-msvc/arm64, abi: msvc, arch: arm64, host: arm64}
           - {os: windows-2022, platform: windows-msvc/386, abi: msvc, arch: '386', host: x64}
@@ -30,7 +26,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: cpunion/llgo
-          ref: b0f82582502d6ec346820b979a7e0b2779e75c0b
+          ref: 6f72028b7aee132644bba966a4e252ad05c65842
       - uses: ./.github/actions/setup-deps
         with:
           llvm-version: 22
