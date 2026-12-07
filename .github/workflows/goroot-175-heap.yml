@@ -1,0 +1,99 @@
+name: GOROOT issue 175 native heap sampling verification
+on:
+  push:
+    branches: [verify/goroot-175-heap-20261207]
+    paths: [.github/workflows/goroot-175-heap.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, platform: darwin/arm64}
+          - {os: macos-15-intel, platform: darwin/amd64}
+          - {os: ubuntu-latest, platform: linux/amd64}
+          - {os: ubuntu-24.04-arm, platform: linux/arm64}
+          - {os: windows-2022, platform: windows-msvc/amd64, abi: msvc, arch: amd64, host: x64}
+          - {os: windows-11-arm, platform: windows-msvc/arm64, abi: msvc, arch: arm64, host: arm64}
+          - {os: windows-2022, platform: windows-msvc/386, abi: msvc, arch: '386', host: x64}
+          - {os: windows-2022, platform: windows-mingw/amd64, abi: mingw, arch: amd64, host: x64}
+          - {os: windows-11-arm, platform: windows-mingw/arm64, abi: mingw, arch: arm64, host: arm64}
+          - {os: windows-2022, platform: windows-mingw/386, abi: mingw, arch: '386', host: x64}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: cpunion/llgo
+          ref: b0f82582502d6ec346820b979a7e0b2779e75c0b
+      - uses: ./.github/actions/setup-deps
+        with:
+          llvm-version: 22
+          windows-abi: ${{ matrix.abi }}
+          windows-arch: ${{ matrix.arch }}
+      - uses: ./.github/actions/setup-go
+        with:
+          architecture: ${{ matrix.host }}
+          go-version: '1.26.7'
+          cache: false
+      - name: Record Go 1.26 root
+        shell: bash
+        run: echo "GO126_GOROOT=$(go env GOROOT)" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-go
+        with:
+          architecture: ${{ matrix.host }}
+          go-version: '1.27.0'
+          cache: false
+      - name: Build LLGo and GOROOT runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          echo "GO127_GOROOT=$(go env GOROOT)" >> "$GITHUB_ENV"
+          suffix=
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          mkdir -p "$RUNNER_TEMP/llgo-bin"
+          go build -tags=dev -o "$RUNNER_TEMP/llgo-bin/llgo$suffix" ./cmd/llgo
+          go test -c -o "$RUNNER_TEMP/llgo-bin/goroot.test$suffix" ./test/goroot
+      - uses: ./.github/actions/activate-windows-target
+        if: runner.os == 'Windows'
+        with:
+          windows-abi: ${{ matrix.abi }}
+          windows-arch: ${{ matrix.arch }}
+      - name: Replay the original heap sampling case
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+          LLGO_STDIO_NOBUF: '1'
+          LLGO_ROOT: ${{ github.workspace }}
+          TARGET_PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          suffix=
+          target_os=$(go env GOOS)
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            suffix=.exe
+            target_os="windows-${LLGO_WINDOWS_ABI}"
+          fi
+          test "$target_os/$(go env GOARCH)" = "$TARGET_PLATFORM"
+          policy="$RUNNER_TEMP/goroot-no-xfail.yaml"
+          echo 'xfails: []' > "$policy"
+          status=0
+          cd test/goroot
+          for goroot in "$GO126_GOROOT" "$GO127_GOROOT"; do
+            version=$("$goroot/bin/go$suffix" env GOVERSION)
+            log="$RUNNER_TEMP/goroot-$version.log"
+            if ! "$RUNNER_TEMP/llgo-bin/goroot.test$suffix" \
+                -test.run='^TestGoRootRunCases$' -test.count=1 -test.timeout=12m -test.v \
+                -go "$goroot/bin/go$suffix" -goroot "$goroot" -llgo "$RUNNER_TEMP/llgo-bin/llgo$suffix" \
+                -dirs . -directive-mode ci -xfail "$policy" -case '^heapsampling\.go$' | tee "$log"; then
+              status=1
+            fi
+            grep -Fq "$(printf 'GOROOT_CASE_RESULT\theapsampling.go\trun\tpass')" "$log" || status=1
+          done
+          exit "$status"
