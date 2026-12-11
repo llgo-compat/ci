@@ -1,5 +1,5 @@
 name: Setup Intel macOS LLVM
-description: Use the LLVM SDK from the selected LLGo revision's locked Pixi environment
+description: Use the LLVM SDK and native libraries from the selected LLGo revision's locked Pixi environment
 
 outputs:
   cgo-cppflags:
@@ -23,12 +23,18 @@ runs:
         set -euo pipefail
         test "$RUNNER_OS/$RUNNER_ARCH" = macOS/X64
         llvm_bin="$(pixi run --locked --manifest-path dev/pixi.toml llvm-config --bindir)"
+        pixi_prefix="$(cd "$llvm_bin/.." && pwd -P)"
         export LLVM_CONFIG="$llvm_bin/llvm-config"
         llvm_version="$("$LLVM_CONFIG" --version)"
         test "$("$llvm_bin/clang" -dumpversion)" = "$llvm_version"
         "$llvm_bin/ld64.lld" --version | grep -F "LLD $llvm_version"
         macos_sdk="$(xcrun --sdk macosx --show-sdk-path)"
         test -d "$macos_sdk"
+
+        # Use the locked native dependencies instead of building them from
+        # source on Intel runners without Homebrew bottles.
+        export PKG_CONFIG_PATH="$pixi_prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+        "$llvm_bin/pkg-config" --modversion bdw-gc libffi openssl zlib sqlite3 libuv
 
         # Pass the cgo flags only to host tool builds. Keep the official Go
         # baseline and guest commands outside the Pixi activation environment.
@@ -43,5 +49,6 @@ runs:
         {
           echo "SDKROOT=$macos_sdk"
           echo "LLVM_CONFIG=$LLVM_CONFIG"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
         } >> "$GITHUB_ENV"
         echo "$llvm_bin" >> "$GITHUB_PATH"

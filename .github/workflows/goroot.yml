@@ -123,8 +123,8 @@ jobs:
 
       - name: Install dependencies
         uses: ./.github/actions/setup-deps
+        if: matrix.platform != 'darwin/amd64'
         with:
-          install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi }}
           windows-arch: ${{ matrix.windows_arch }}
 

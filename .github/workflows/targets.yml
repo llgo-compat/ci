@@ -51,7 +51,8 @@ jobs:
     needs: matrix
     name: Embedded (${{ matrix.platform }}, ${{ matrix.mode }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # A cold Intel runner may have to build the SDL dependency used by ESP QEMU.
+    timeout-minutes: ${{ matrix.platform == 'darwin/amd64' && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
@@ -69,8 +70,8 @@ jobs:
         id: intel-llvm
         if: matrix.platform == 'darwin/amd64'
       - uses: ./.github/actions/setup-deps
+        if: matrix.platform != 'darwin/amd64'
         with:
-          install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi || 'msvc' }}
           windows-arch: ${{ matrix.windows_arch || 'amd64' }}
       - uses: ./.github/actions/setup-embed-deps
