@@ -32,8 +32,10 @@ runs:
 
         # Pass the cgo flags only to host tool builds. Keep the official Go
         # baseline and guest commands outside the Pixi activation environment.
-        cppflags="$(bash dev/devenv_unix_flags.sh cppflags)"
-        ldflags="$(bash dev/devenv_unix_flags.sh ldflags)"
+        # llvm-config can print the search flags and library names on separate
+        # lines. Keep each GitHub Actions output on a single line.
+        cppflags="$(bash dev/devenv_unix_flags.sh cppflags | tr '\r\n' '  ')"
+        ldflags="$(bash dev/devenv_unix_flags.sh ldflags | tr '\r\n' '  ')"
         {
           echo "cgo-cppflags=${CGO_CPPFLAGS:-} $cppflags"
           echo "cgo-ldflags=${CGO_LDFLAGS:-} $ldflags"

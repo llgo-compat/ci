@@ -250,6 +250,15 @@ jobs:
             throw "The Windows LLDB Python runtime is incomplete: $prefix"
           }
           "LLGO_WINDOWS_LLDB_PYTHON_HOME=$prefix" >> $env:GITHUB_ENV
+      - name: Prepare the Windows Cortex-M toolchain
+        if: runner.os == 'Windows'
+        working-directory: test/debug/embedded
+        shell: bash
+        run: |
+          export LLGO_ROOT="$GITHUB_WORKSPACE"
+          # Cold picolibc and compiler-rt builds can exceed the debugger
+          # harness's per-session timeout on Windows.
+          llgo build -O0 -target=cortex-m-qemu -o "$RUNNER_TEMP/cortex-m-warmup.elf" .
       - name: Test preloaded and explicit-download Cortex-M sessions
         shell: bash
         run: python3 test/debug/embedded/runtest.py --backend "${{ matrix.backend }}"
