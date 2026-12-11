@@ -83,7 +83,6 @@ jobs:
       - name: Install dependencies
         uses: ./.github/actions/setup-deps
         with:
-          llvm-version: ${{ matrix.llvm }}
           install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi || 'msvc' }}
           windows-arch: ${{ matrix.windows_arch || 'amd64' }}
@@ -99,7 +98,6 @@ jobs:
       - name: Build LLGo and test tools
         shell: bash
         env:
-          GOFLAGS: ${{ steps.intel-llvm.outputs.go-flags || env.GOFLAGS }}
           CGO_CPPFLAGS: ${{ steps.intel-llvm.outputs.cgo-cppflags || env.CGO_CPPFLAGS }}
           CGO_LDFLAGS: ${{ steps.intel-llvm.outputs.cgo-ldflags || env.CGO_LDFLAGS }}
         run: |
@@ -234,16 +232,12 @@ jobs:
             shard: 3
           - profile: W32-WASI
             shard: 4
-    env:
-      GOFLAGS: -tags=llvm22
     steps:
       - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.llgo_repository || 'xgo-dev/llgo' }}
           ref: ${{ needs.std-matrix.outputs.llgo-sha }}
       - uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
       - uses: emscripten-core/setup-emsdk@v15
         if: ${{ matrix.profile == 'J32-GoJS' || matrix.profile == 'J32-Emscripten' || matrix.profile == 'J64-Emscripten' }}
         with:
@@ -341,7 +335,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      GOFLAGS: -tags=llvm22
       LLGO_BUILD_CACHE: 'on'
     steps:
       - uses: actions/checkout@v7
@@ -349,8 +342,6 @@ jobs:
           repository: ${{ inputs.llgo_repository || 'xgo-dev/llgo' }}
           ref: ${{ needs.std-matrix.outputs.llgo-sha }}
       - uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
       - uses: emscripten-core/setup-emsdk@v15
         with:
           version: '6.0.8'
@@ -380,7 +371,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      GOFLAGS: -tags=llvm22
       LLGO_BUILD_CACHE: 'on'
     steps:
       - uses: actions/checkout@v7
@@ -388,8 +378,6 @@ jobs:
           repository: ${{ inputs.llgo_repository || 'xgo-dev/llgo' }}
           ref: ${{ needs.std-matrix.outputs.llgo-sha }}
       - uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
       - uses: emscripten-core/setup-emsdk@v15
         with:
           version: '6.0.8'

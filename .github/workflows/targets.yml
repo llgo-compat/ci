@@ -70,7 +70,6 @@ jobs:
         if: matrix.platform == 'darwin/amd64'
       - uses: ./.github/actions/setup-deps
         with:
-          llvm-version: 22
           install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi || 'msvc' }}
           windows-arch: ${{ matrix.windows_arch || 'amd64' }}
@@ -81,7 +80,6 @@ jobs:
       - name: Build compiler
         shell: bash
         env:
-          GOFLAGS: ${{ steps.intel-llvm.outputs.go-flags || env.GOFLAGS }}
           CGO_CPPFLAGS: ${{ steps.intel-llvm.outputs.cgo-cppflags || env.CGO_CPPFLAGS }}
           CGO_LDFLAGS: ${{ steps.intel-llvm.outputs.cgo-ldflags || env.CGO_LDFLAGS }}
         run: |
@@ -155,8 +153,6 @@ jobs:
           repository: ${{ inputs.llgo_repository || 'xgo-dev/llgo' }}
           ref: ${{ env.LLGO_REF }}
       - uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
       - uses: ./.github/actions/setup-go
       - name: Build compiler
         run: |
@@ -207,8 +203,6 @@ jobs:
           repository: ${{ inputs.llgo_repository || 'xgo-dev/llgo' }}
           ref: ${{ env.LLGO_REF }}
       - uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: '22'
       - uses: ./.github/actions/setup-go
       - name: Build compiler
         shell: bash
@@ -219,7 +213,10 @@ jobs:
       - uses: ./.github/actions/setup-gdb
       - name: Install Linux emulator and LLDB
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y qemu-system-arm lldb-22
+        shell: bash
+        run: |
+          llvm_version="$(llvm-config --version)"
+          sudo apt-get install -y qemu-system-arm "lldb-${llvm_version%%.*}"
       - name: Install macOS emulator
         if: runner.os == 'macOS'
         run: brew install qemu
@@ -238,7 +235,7 @@ jobs:
         id: lldb-python
         uses: actions/setup-python@v7
         with:
-          # The LLVM 22.1.8 Windows LLDB installer links python311.dll.
+          # The official Windows LLDB installer links python311.dll.
           python-version: '3.11.9'
           architecture: x64
           update-environment: false
@@ -250,7 +247,7 @@ jobs:
         run: |
           $prefix = (& $env:LLDB_PYTHON -c "import sys; print(sys.base_prefix)").Trim()
           if (-not (Test-Path (Join-Path $prefix 'python311.dll'))) {
-            throw "The LLVM 22 LLDB Python runtime is incomplete: $prefix"
+            throw "The Windows LLDB Python runtime is incomplete: $prefix"
           }
           "LLGO_WINDOWS_LLDB_PYTHON_HOME=$prefix" >> $env:GITHUB_ENV
       - name: Test preloaded and explicit-download Cortex-M sessions
@@ -302,8 +299,6 @@ jobs:
 
       - name: Install host dependencies
         uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
 
       - name: Set up Go for building llgo
         uses: ./.github/actions/setup-go

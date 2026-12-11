@@ -30,6 +30,14 @@ class RevisionTests(unittest.TestCase):
             if name == "goroot":
                 self.assertIn("llgo_ref: " + pinned, jobs["core-regressions"])
 
+    def test_compiler_workflows_use_the_selected_llgo_revisions_llvm(self):
+        for name in ("goroot", "regressions", "std", "targets"):
+            source = (ROOT / f".github/workflows/{name}.yml").read_text()
+            with self.subTest(workflow=name):
+                self.assertIn("uses: ./.github/actions/setup-deps", source)
+                self.assertNotIn("llvm-version:", source)
+                self.assertNotRegex(source, r"-tags=\S*llvm\d+")
+
     def test_each_uploaded_shard_records_its_actual_checkout(self):
         goroot = (ROOT / ".github/workflows/goroot.yml").read_text()
         std = (ROOT / ".github/workflows/std.yml").read_text()
