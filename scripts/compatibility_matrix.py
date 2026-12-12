@@ -65,7 +65,7 @@ def std_matrix():
     for host in host_jobs():
         platform = host["platform"]
         total = 2 if platform in ("linux/amd64", "windows-msvc/arm64") else 1
-        common = dict(**host, llvm=22, lane="full", go_version="1.27",
+        common = dict(**host, lane="full", go_version="1.27",
                       host_go_arch="arm64" if host["windows_arch"] == "arm64" else "x64" if host["windows_arch"] else "",
                       check_symbols=platform == "linux/amd64", std_buildmodes=platform == "linux/amd64")
         jobs.extend(dict(**common, shard_index=str(i), shard_total=str(total)) for i in range(total))

@@ -61,9 +61,8 @@ jobs:
         id: intel-llvm
         if: matrix.platform == 'darwin/amd64'
       - uses: ./.github/actions/setup-deps
+        if: matrix.platform != 'darwin/amd64'
         with:
-          llvm-version: 22
-          install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi }}
           windows-arch: ${{ matrix.windows_arch }}
       - uses: ./.github/actions/setup-go
@@ -73,14 +72,13 @@ jobs:
         id: build-tools
         shell: bash
         env:
-          GOFLAGS: ${{ steps.intel-llvm.outputs.go-flags || env.GOFLAGS }}
           CGO_CPPFLAGS: ${{ steps.intel-llvm.outputs.cgo-cppflags || env.CGO_CPPFLAGS }}
           CGO_LDFLAGS: ${{ steps.intel-llvm.outputs.cgo-ldflags || env.CGO_LDFLAGS }}
         run: |
           mkdir -p "$RUNNER_TEMP/core-tools"
           suffix=
           if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
-          go build -tags=llvm22,dev -o "$RUNNER_TEMP/core-tools/llgo$suffix" ./cmd/llgo
+          go build -tags=dev -o "$RUNNER_TEMP/core-tools/llgo$suffix" ./cmd/llgo
           go test -c -o "$RUNNER_TEMP/core-tools/goroot-runner$suffix" ./test/goroot
       - uses: ./compatibility-ci/.github/actions/setup-goroot-policy
         id: goroot-policy

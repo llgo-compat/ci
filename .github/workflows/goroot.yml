@@ -123,9 +123,8 @@ jobs:
 
       - name: Install dependencies
         uses: ./.github/actions/setup-deps
+        if: matrix.platform != 'darwin/amd64'
         with:
-          llvm-version: 22
-          install-llvm: ${{ matrix.platform != 'darwin/amd64' }}
           windows-abi: ${{ matrix.windows_abi }}
           windows-arch: ${{ matrix.windows_arch }}
 
@@ -138,7 +137,6 @@ jobs:
         id: build-tools
         shell: bash
         env:
-          GOFLAGS: ${{ steps.intel-llvm.outputs.go-flags || env.GOFLAGS }}
           CGO_CPPFLAGS: ${{ steps.intel-llvm.outputs.cgo-cppflags || env.CGO_CPPFLAGS }}
           CGO_LDFLAGS: ${{ steps.intel-llvm.outputs.cgo-ldflags || env.CGO_LDFLAGS }}
         run: |
@@ -473,7 +471,6 @@ jobs:
       LLGO_GOROOT_TEST_TIMEOUT: "150m"
       LLGO_GOROOT_VERBOSE: "1"
       LLGO_GOROOT_SHARD_TOTAL: "16"
-      GOFLAGS: -tags=llvm22
       LLGO_BUILD_CACHE: 'on'
     strategy:
       fail-fast: false
@@ -506,8 +503,6 @@ jobs:
 
       - name: Install dependencies
         uses: ./.github/actions/setup-deps
-        with:
-          llvm-version: 22
 
       - name: Set up Emscripten
         id: emsdk
